@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Panda - eğitilmiş Türkçe dil modeli</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='11' cy='12' r='7' fill='%231b1d21'/%3E%3Ccircle cx='37' cy='12' r='7' fill='%231b1d21'/%3E%3Cellipse cx='24' cy='27' rx='19' ry='17' fill='%23f4f5f7'/%3E%3Cellipse cx='16.5' cy='25.5' rx='4.8' ry='6.4' transform='rotate(-28 16.5 25.5)' fill='%231b1d21'/%3E%3Cellipse cx='31.5' cy='25.5' rx='4.8' ry='6.4' transform='rotate(28 31.5 25.5)' fill='%231b1d21'/%3E%3Ccircle cx='17.3' cy='24.8' r='1.7' fill='%23fff'/%3E%3Ccircle cx='30.7' cy='24.8' r='1.7' fill='%23fff'/%3E%3Cellipse cx='24' cy='33' rx='3' ry='2.1' fill='%231b1d21'/%3E%3C/svg%3E">
+<!--PANDA:STYLE-->
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="pandaFill" cx="40%" cy="30%" r="85%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".6" stop-color="#f1f3f5"/>
+      <stop offset="1" stop-color="#c9ced6"/>
+    </radialGradient>
+    <linearGradient id="leafFill" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#4fae3a"/>
+      <stop offset="1" stop-color="#b6ee7a"/>
+    </linearGradient>
+  </defs>
+  <symbol id="panda" viewBox="0 0 48 48">
+    <circle cx="11" cy="12.500" r="7" fill="#1b1d21" stroke="#ffffff" stroke-opacity=".35" stroke-width="1"/>
+    <circle cx="37" cy="12.500" r="7" fill="#1b1d21" stroke="#ffffff" stroke-opacity=".35" stroke-width="1"/>
+    <ellipse cx="24" cy="27" rx="19" ry="17" fill="url(#pandaFill)"/>
+    <ellipse cx="16.500" cy="25.500" rx="4.800" ry="6.400" transform="rotate(-28 16.500 25.500)" fill="#1b1d21"/>
+    <ellipse cx="31.500" cy="25.500" rx="4.800" ry="6.400" transform="rotate(28 31.500 25.500)" fill="#1b1d21"/>
+    <circle cx="17.300" cy="24.800" r="1.700" fill="#ffffff"/>
+    <circle cx="30.700" cy="24.800" r="1.700" fill="#ffffff"/>
+    <ellipse cx="24" cy="33" rx="3" ry="2.100" fill="#1b1d21"/>
+    <path d="M21 36.300q3 2.200 6 0" fill="none" stroke="#1b1d21" stroke-width="1.400" stroke-linecap="round"/>
+    <path d="M36.500 41.500c1.500-5.500 6.500-8 10.500-7-.8 5.500-5.500 8.500-10.500 7z" fill="url(#leafFill)"/>
+  </symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+  <symbol id="i-orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9.500" ry="4" transform="rotate(-25 12 12)" fill="none" stroke="currentColor" stroke-width="1.800"/><circle cx="12" cy="12" r="2.600" fill="currentColor"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12h15M13 5.500L19.500 12 13 18.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<canvas id="brain" role="img" aria-label="Panda'nın 3 boyutlu beyni: nöronlar, sinapslar ve harf takımyıldızı"></canvas>
+
+<div id="ui" data-boot="1">
+
+  <header id="top">
+    <div class="brand">
+      <svg class="logo" aria-hidden="true"><use href="#panda"/></svg>
+      <h1>Panda</h1>
+      <p class="tagline">sıfırdan eğitilmiş Türkçe dil modeli · tamamen bu sekmede</p>
+    </div>
+    <div class="vitals">
+      <span id="paramCount" class="vital" title="Panda'nın öğrenilmiş sayı sayısı"></span>
+      <span id="trainInfo" class="vital" title="Panda bir kez, uzun uzun eğitildi; ağırlıkları bu sayfanın içinde"></span>
+    </div>
+  </header>
+
+  <main id="stage">
+
+    <section id="pLeft" class="panel" aria-labelledby="hTalk">
+      <div class="panel-h">
+        <h2 id="hTalk">Panda ne diyor?</h2>
+        <button type="button" class="icon-btn collapse" data-collapse="pLeft" aria-expanded="true" aria-label="Paneli daralt"><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+      </div>
+      <div class="panel-b">
+        <div id="talk" class="talk" data-stage="5" style="--g:0">
+          <div id="talkFeed" class="talk-feed" aria-live="off"></div>
+        </div>
+
+        <div class="score">
+          <div class="ring" role="img" aria-label="Türkçe skoru" id="ring">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="ring-track" cx="50" cy="50" r="42"/>
+              <circle class="ring-arc" id="ringArc" cx="50" cy="50" r="42" transform="rotate(-90 50 50)"/>
+            </svg>
+            <div class="ring-t"><b id="scoreVal">0</b><i>%</i></div>
+          </div>
+          <div class="score-side">
+            <span class="chip" data-stage="5">Eğitilmiş</span>
+            <p class="hint">Serbest konuşmalarındaki kelimelerin ne kadarı gerçek Türkçe.</p>
+            <p id="wordStat" class="hint dim"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="center">
+      <div id="tools" role="toolbar" aria-label="Kontroller">
+        <button type="button" id="tSyn" class="tog" aria-pressed="true" title="Sinapslar: en güçlü ağırlık bağlantıları">Sinapslar</button>
+        <button type="button" id="tLet" class="tog" aria-pressed="true" title="Harfler: harf takımyıldızı">Harfler</button>
+        <button type="button" id="tAtt" class="tog" aria-pressed="true" title="Dikkat: hangi harf hangisine bakıyor">Dikkat</button>
+        <i class="sep" aria-hidden="true"></i>
+        <button type="button" id="tRot" class="btn icon" aria-pressed="true" aria-label="Kamera otomatik dönüş" title="Kamera otomatik dönüşü"><svg aria-hidden="true"><use href="#i-orbit"/></svg></button>
+        <button type="button" id="btnHide" class="btn icon" aria-label="Panelleri gizle (H)" title="Panelleri gizle (H): sadece beyin"><svg aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
+
+      <div id="dock">
+        <section id="chartCard" class="card" aria-label="Model bilgisi">
+          <div class="stats">
+            <div class="stat"><span>Parametre</span><b id="mParams">-</b></div>
+            <div class="stat"><span>Katman</span><b id="mLayers">-</b></div>
+            <div class="stat"><span>Bağlam</span><b id="mCtx">-</b></div>
+            <div class="stat" title="Hiç görmediği metinde harf başına ortalama belirsizlik (düşük = iyi)"><span>bit/harf</span><b id="mBpc">-</b></div>
+          </div>
+          <div class="knobs">
+            <label class="knob"><span>Sıcaklık</span><input id="rTemp" type="range" min="0.2" max="1.5" step="0.05" value="0.7"><output id="oTemp">0,70</output></label>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section id="pRight" class="panel" aria-labelledby="hChat">
+      <div class="panel-h">
+        <h2 id="hChat">Sohbet</h2>
+        <button type="button" class="icon-btn collapse" data-collapse="pRight" aria-expanded="true" aria-label="Paneli daralt"><svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+      </div>
+      <div class="panel-b">
+        <div id="chatLog" class="chat-log" role="log" aria-live="polite" aria-relevant="additions">
+          <p class="chat-note" id="chatNote">Panda'ya bir şey yaz. Küçük bir model; bazen yanılır ama Türkçe konuşmayı öğrendi.</p>
+        </div>
+        <div id="typing" class="typing" hidden aria-label="Panda yazıyor"><i></i><i></i><i></i><span>Panda yazıyor</span></div>
+        <div id="suggest" class="suggest">
+          <button type="button" class="pill">Merhaba!</button>
+          <button type="button" class="pill">Sen kimsin?</button>
+          <button type="button" class="pill">Ne seversin?</button>
+        </div>
+        <form id="chatForm" class="chat-form" autocomplete="off">
+          <input id="chatInput" type="text" maxlength="160" placeholder="Panda'ya bir şey yaz" aria-label="Panda'ya mesaj" enterkeyhint="send" spellcheck="false">
+          <button type="submit" class="send" aria-label="Gönder"><svg aria-hidden="true"><use href="#i-send"/></svg></button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <button type="button" id="btnShow" class="show-ui" aria-label="Panelleri göster (H)" hidden>
+    <svg aria-hidden="true"><use href="#i-eye"/></svg><span>Panelleri göster</span><kbd>H</kbd>
+  </button>
+</div>
+
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<div id="splash" role="status">
+  <svg class="splash-logo" aria-hidden="true"><use href="#panda"/></svg>
+  <p class="splash-t">Panda uyanıyor<span class="dots" aria-hidden="true"></span></p>
+</div>
+
+<div id="fatal" hidden role="alert">
+  <div class="fatal-card">
+    <svg class="fatal-logo" aria-hidden="true"><use href="#panda"/></svg>
+    <h2 id="fatalTitle">Panda açılamadı</h2>
+    <p id="fatalMsg"></p>
+    <ul id="fatalTips"></ul>
+    <code id="fatalCode"></code>
+  </div>
+</div>
+
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;background:#06080a;color:#9be36a;font:16px system-ui">Panda için JavaScript gerekli.</p></noscript>
+
+<!--PANDA:SCRIPTS-->
+</body>
+</html>

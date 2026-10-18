@@ -1,0 +1,6 @@
+# eğitim çıktıları (ara kayıtlar, büyük ikili dosyalar, loglar); gömülecek ağırlıklar src/weights'te
+dev/train/*/
+dev/train/*.log
+*.tmp
+*.tmp-*
+node_modules/

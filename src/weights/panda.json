@@ -1,0 +1,44 @@
+{
+ "cfg": {
+  "T": 128,
+  "D": 192,
+  "L": 4,
+  "H": 6,
+  "FF": 768,
+  "V": 83
+ },
+ "vocab": "\n .,!?:;-'\"(0123456789abcçdefgğhıijklmnoöprsştuüvyzqwxABCÇDEFGHIİJKLMNOÖPRSŞTUÜVYZX",
+ "params": 1820352,
+ "steps": 24000,
+ "valLoss": 1.9215,
+ "trainLoss": 0.4892,
+ "trainedAt": "2026-10-18",
+ "opts": {
+  "steps": 24000,
+  "seed": 8347,
+  "cfg": {
+   "D": 192,
+   "L": 4,
+   "H": 6,
+   "FF": 768
+  },
+  "lrPeak": 0.0015,
+  "lrMin": 0.00005,
+  "warmup": 300,
+  "synth": [
+   [
+    0,
+    0.6
+   ],
+   [
+    3000,
+    0.55
+   ]
+  ],
+  "valEvery": 1000,
+  "wd": 0.1,
+  "startStep": 8340,
+  "bestVal": 1.3758809566497803,
+  "bestStep": 7377
+ }
+}
