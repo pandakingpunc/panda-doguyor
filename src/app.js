@@ -8,7 +8,10 @@
 //   1. konuşma  : tek "talker" CPUModel'i, iş kuyruğu (sohbet > canlı örnek), kare başına <= ~3 ms'lik dilim
 //   2. düşünme  : ayrı "thinker" CPUModel'i korpustan karakter karakter okur, trace -> brain.pushTrace (10-15 tok/sn)
 //
-// URL parametreleri: ?nobrain=1  ?debug=1
+// URL parametreleri: ?nobrain=1  ?debug=1  ?mobil=1|0 (telefon modunu zorla aç/kapat)
+//
+// Telefon modu: dar ekranda (ya da dokunmatik yatay telefonda) <html class="phone" data-tab="chat|brain|talk">.
+// Tek ekran + alt sekme çubuğu; klavye açılınca arayüz görünür pencereye (visualViewport) sığdırılır.
 (function (root) {
   'use strict';
   const Panda = (root.Panda = root.Panda || {});
@@ -45,6 +48,9 @@
     toastMs: 4700,
     hintDelayMs: 4000,
     minSplashMs: 700,
+    // -- telefon
+    phoneQuery: '(max-width: 700px), (pointer: coarse) and (max-height: 500px)',
+    phoneMaxDpr: 1.5,        // telefonda beyin çözünürlüğü (pil ve ısı için)
   };
 
   if (typeof document === 'undefined') { Panda.App = { TUNE }; if (typeof module !== 'undefined' && module.exports) module.exports = Panda; return; }
@@ -95,6 +101,7 @@
   // Durum
   // ------------------------------------------------------------------------------------------------
   const S = {
+    phone: false, tab: 'chat', unread: false,
     booted: false, appT: 0, score: 0, shownScore: 0, scoreWords: 0, scoreKnown: 0,
     temp: TUNE.temperature, weights: null, fps: 0, frameMs: 0, errors: 0, chatCount: 0, userPanel: {},
   };
@@ -296,6 +303,7 @@
         bubble.textContent = text; bubble.classList.remove('stream');
         dom.chatLog.scrollTop = dom.chatLog.scrollHeight;
         chat.history.push({ who: 'Sen', text: item.text }, { who: 'Panda', text });
+        if (S.phone && S.tab !== 'chat') setUnread(true);
         chat.busy = false; item.resolve(text); runChat();
       },
     }, true);
@@ -316,6 +324,54 @@
       dom.ring.setAttribute('aria-label', 'Türkçe skoru yüzde ' + p);
     }
   }
+  // ------------------------------------------------------------------------------------------------
+  // Telefon modu
+  // ------------------------------------------------------------------------------------------------
+  const html = document.documentElement;
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* gizli sekme */ } } };
+  function wantPhone() {
+    const f = params.get('mobil');
+    if (f === '1') return true;
+    if (f === '0') return false;
+    return !!(root.matchMedia && root.matchMedia(TUNE.phoneQuery).matches);
+  }
+  function brainDpr() { const d = root.devicePixelRatio || 1; return Math.min(d, S.phone ? TUNE.phoneMaxDpr : 2); }
+  function applyPhone() {
+    const on = wantPhone();
+    if (on === S.phone && html.classList.contains('phone') === on) return false;
+    S.phone = on; html.classList.toggle('phone', on);
+    if (on) { setCollapsed('pLeft', false); setCollapsed('pRight', false); setOnlyBrain(false); setTab(S.tab, true); }
+    else { html.removeAttribute('data-tab'); html.classList.remove('kb'); }
+    return true;
+  }
+  function setTab(t, quiet) {
+    if (!/^(chat|brain|talk)$/.test(t)) t = 'chat';
+    S.tab = t; html.dataset.tab = t; store.set('panda.tab', t);
+    for (const b of dom.tabs) b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false');
+    if (t === 'chat') setUnread(false);
+    if (t !== 'chat' && document.activeElement === dom.chatInput) dom.chatInput.blur();
+    insetKey = ''; updateInsets();
+    if (!quiet && t === 'chat') dom.chatLog.scrollTop = dom.chatLog.scrollHeight;
+  }
+  function setUnread(on) {
+    S.unread = on;
+    let d = dom.tabChat.querySelector('.dot');
+    if (on && !d) { d = document.createElement('i'); d.className = 'dot'; d.setAttribute('aria-hidden', 'true'); dom.tabChat.appendChild(d); }
+    if (!on && d) d.remove();
+    dom.tabChat.setAttribute('aria-label', on ? 'Sohbet (yeni cevap)' : 'Sohbet');
+  }
+  // Klavye: iOS düzen penceresini küçültmez; arayüzü görünür pencereye oturt, klavye açıkken sekmeleri gizle
+  function syncViewport() {
+    const vv = root.visualViewport;
+    if (!S.phone || !vv) { html.style.removeProperty('--vvh'); html.style.removeProperty('--vvt'); html.classList.remove('kb'); return; }
+    html.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    html.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px');
+    const typing = document.activeElement === dom.chatInput;
+    html.classList.toggle('kb', typing && (vv.height < root.innerHeight * 0.82 || root.innerHeight < (screen.height || 0) * 0.62));
+    if (root.scrollY) root.scrollTo(0, 0);
+    if (typing) dom.chatLog.scrollTop = dom.chatLog.scrollHeight;
+  }
+
   // Panellerin kapladığı yerleri beyne bildir: beyin, arayüzün örtmediği pencerenin ortasına yerleşsin
   let insetKey = '';
   function updateInsets() {
@@ -323,7 +379,11 @@
     const only = dom.ui.classList.contains('only-brain'), W = root.innerWidth, H = root.innerHeight, g = TUNE.insetPad;
     const r = (id) => $(id).getBoundingClientRect();
     let ins = { l: 0, r: 0, t: 0, b: 0 };
-    if (!only) {
+    if (S.phone) { // tek ekran: beyin sekmesinde araçlarla dock arasına, diğerlerinde başlıkla sekmeler arasına
+      const top = S.tab === 'brain' ? r('tools').bottom : r('top').bottom, tabs = r('tabs');
+      const bot = S.tab === 'brain' ? r('dock').top : (tabs.height ? tabs.top : H);
+      ins = { l: 0, r: 0, t: Math.round(top + g * 0.5), b: Math.round(Math.max(0, H - bot) + g * 0.5) };
+    } else if (!only) {
       const pl = r('pLeft'), pr = r('pRight'), tools = r('tools'), dock = r('dock');
       if (pr.top >= pl.bottom - 1) { // dar ekran: paneller alt alta dizilir
         const dockTop = dock.height > 0 ? dock.top : H;
@@ -406,16 +466,27 @@
       if (typing) return;
       if (e.key === 'h' || e.key === 'H') { setOnlyBrain(!dom.ui.classList.contains('only-brain')); e.preventDefault(); }
     });
+    for (const b of dom.tabs) b.addEventListener('click', () => setTab(b.dataset.tab));
+    dom.tabsNav.addEventListener('keydown', (e) => { // sekme listesi: sol/sağ ok ile gezin
+      const i = dom.tabs.indexOf(document.activeElement); if (i < 0) return;
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+      const n = dom.tabs[(i + d + dom.tabs.length) % dom.tabs.length]; n.focus(); setTab(n.dataset.tab); e.preventDefault();
+    });
+    dom.chatInput.addEventListener('focus', () => setTimeout(syncViewport, 60));
+    dom.chatInput.addEventListener('blur', () => setTimeout(syncViewport, 60));
+    if (root.visualViewport) { root.visualViewport.addEventListener('resize', syncViewport); root.visualViewport.addEventListener('scroll', syncViewport); }
     root.addEventListener('resize', onResize);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) lastNow = 0; }); // dönünce dt sıçraması olmasın
   }
   // Dar pencerede paneller kendiliğinden daralır, pencere büyüyünce açılır; kullanıcı elle dokunduysa ona karışılmaz
   function autoPanels() {
+    if (S.phone) return; // telefonda paneller sekmelerle yönetilir
     const W = root.innerWidth, want = { pRight: W < 900, pLeft: W < 760 };
     for (const id in want) if (!S.userPanel[id] && $(id).classList.contains('collapsed') !== want[id]) setCollapsed(id, want[id]);
   }
   function onResize() {
-    if (brain) brain.resize(root.innerWidth, root.innerHeight, Math.min(root.devicePixelRatio || 1, 2));
+    applyPhone(); syncViewport();
+    if (brain) brain.resize(root.innerWidth, root.innerHeight, brainDpr());
     autoPanels(); updateInsets();
   }
 
@@ -457,6 +528,7 @@
       rTemp: $('rTemp'), oTemp: $('oTemp'),
       chatLog: $('chatLog'), chatNote: $('chatNote'), typing: $('typing'), suggest: $('suggest'),
       chatForm: $('chatForm'), chatInput: $('chatInput'),
+      tabsNav: $('tabs'), tabs: Array.from(document.querySelectorAll('#tabs .tab')), tabChat: $('tabChat'),
     };
     if (DEBUG) {
       dom.debug = document.createElement('div');
@@ -467,6 +539,7 @@
 
   async function boot() {
     grabDom(); bindUI(); initChat();
+    S.tab = store.get('panda.tab') || 'chat'; applyPhone(); syncViewport();
     dom.rTemp.value = String(TUNE.temperature); dom.oTemp.textContent = nf(S.temp, 2);
     dom.talk.style.setProperty('--g', '0'); dom.talk.dataset.g = '0';
     setToggle(dom.tRot, !reduceMotion);
@@ -490,7 +563,7 @@
       if (params.get('nobrain') !== '1' && Panda.Brain) {
         try {
           brain = new Panda.Brain(dom.brainCv, cfg);
-          brain.resize(root.innerWidth, root.innerHeight, Math.min(root.devicePixelRatio || 1, 2));
+          brain.resize(root.innerWidth, root.innerHeight, brainDpr());
           brain.setWeights(w); brainOpts(); brainStatus();
         } catch (e) { report(e); brain = null; toast('3B beyin bu tarayıcıda açılamadı; sohbet yine çalışıyor.', 'info'); }
       }
@@ -506,7 +579,9 @@
       const need = TUNE.minSplashMs - (performance.now() - t0); if (need > 0) await sleep(need);
       dom.splash.classList.add('gone'); document.body.classList.add('ready');
       if (brain) brain.birth();
-      setTimeout(() => toast('Beyni tutup döndür, tekerlekle yakınlaştır. H tuşu panelleri gizler.', 'info'), TUNE.hintDelayMs);
+      setTimeout(() => toast(S.phone
+        ? 'Beyin sekmesinde tek parmakla döndür, iki parmakla yakınlaştır.'
+        : 'Beyni tutup döndür, tekerlekle yakınlaştır. H tuşu panelleri gizler.', 'info'), TUNE.hintDelayMs);
       root.__pandaReady = true;
     } catch (e) {
       report(e); fatal(e && e.code, e);
@@ -519,13 +594,14 @@
   root.__panda = {
     state: S, TUNE,
     stats() {
-      return { score: S.score, shownScore: S.shownScore, fps: S.fps, frameMs: S.frameMs, chats: S.chatCount, errors: S.errors, brain: !!brain, cfg };
+      return { score: S.score, shownScore: S.shownScore, fps: S.fps, frameMs: S.frameMs, chats: S.chatCount, errors: S.errors, brain: !!brain, phone: S.phone, tab: S.tab, cfg };
     },
     sample(prompt, n, temp) {
       if (!probe) { probe = new Panda.CPUModel(cfg); probe.setWeights(S.weights); }
       return genSync(probe, prompt == null ? '\n' : prompt, n == null ? 120 : n, temp == null ? S.temp : temp, Panda.Util.rng(7), [Panda.Data.encode('\n')[0]]);
     },
     chat: submitChat,
+    tab: (t) => setTab(t),
     get parts() { return { cfg, brain, talker, thinker }; },
   };
   root.__pandaReady = false;

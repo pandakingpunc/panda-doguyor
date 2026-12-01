@@ -2,10 +2,18 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#06080a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panda">
+<meta name="description" content="Tarayıcıda çalışan, sıfırdan eğitilmiş küçük Türkçe dil modeli Panda. Sohbet et, 3 boyutlu beynini izle.">
 <meta name="color-scheme" content="dark">
 <title>Panda - eğitilmiş Türkçe dil modeli</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='11' cy='12' r='7' fill='%231b1d21'/%3E%3Ccircle cx='37' cy='12' r='7' fill='%231b1d21'/%3E%3Cellipse cx='24' cy='27' rx='19' ry='17' fill='%23f4f5f7'/%3E%3Cellipse cx='16.5' cy='25.5' rx='4.8' ry='6.4' transform='rotate(-28 16.5 25.5)' fill='%231b1d21'/%3E%3Cellipse cx='31.5' cy='25.5' rx='4.8' ry='6.4' transform='rotate(28 31.5 25.5)' fill='%231b1d21'/%3E%3Ccircle cx='17.3' cy='24.8' r='1.7' fill='%23fff'/%3E%3Ccircle cx='30.7' cy='24.8' r='1.7' fill='%23fff'/%3E%3Cellipse cx='24' cy='33' rx='3' ry='2.1' fill='%231b1d21'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
 /* Panda arayüzü: 3B beynin üstünde cam gibi koyu paneller.
    Boyutlar rem cinsinden; kök yazı boyutu ekrana göre ölçeklenir (1280x720 ... 2560x1440). */
@@ -421,27 +429,109 @@ input[type="range"]::-moz-range-thumb { width: .95rem; height: .95rem; border-ra
   .score { flex-direction: column; align-items: flex-start; gap: .6rem; }
 }
 
-/* Telefon boyu: tek sütun. Üstte "Panda ne diyor?" çubuğu, ortada araçlar + beyin + dock, altta "Sohbet" çubuğu.
-   Paneller varsayılan kapalıdır (app.js); açılan panel dock'un yerini alır. */
-@media (max-width: 700px) {
-  #stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
-  #top { min-height: 2.6rem; padding: .25rem .4rem .25rem .6rem; gap: .5rem; }
-  .brand .logo { width: 1.8rem; height: 1.8rem; }
-  .panel.collapsed { align-self: stretch; }
-  .panel:not(.collapsed) { max-height: 52vh; }
-  #stage:has(.panel:not(.collapsed)) #dock { display: none; }
-  #pLeft .collapse svg { transform: rotate(180deg); }
-  #pLeft.collapsed .collapse svg { transform: none; }
-  #pRight .collapse svg { transform: none; }
-  #pRight.collapsed .collapse svg { transform: rotate(180deg); }
-  .panel-h { padding: .45rem .6rem .3rem .9rem; }
-  .tog { padding: .38rem .6rem; }
-  .stats { gap: .8rem; }
-  .knobs { gap: .6rem; }
-  .knob { min-width: 8rem; }
-  .knob span { min-width: 3.6rem; }
-  #toasts { top: 12rem; }
+/* ---------- Telefon modu ----------
+   app.js, telefon boyunda (ya da ?mobil=1 ile) <html>'e "phone" sınıfı ve data-tab="chat|brain|talk" koyar.
+   Tek ekran, altta sekme çubuğu: Sohbet (tam ekran sohbet, beyin arkada soluk) / Beyin (tam ekran 3B beyin + kontroller) /
+   Ne diyor? (Panda'nın kendi kendine konuşması + Türkçe skoru). Klavye açılınca alan görünür pencereye (visualViewport) daralır. */
+#tabs { display: none; }
+html.phone {
+  font-size: 15px;
+  --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
+  --px: .55rem;
 }
+html.phone body { height: 100dvh; overscroll-behavior: none; }
+html.phone button, html.phone a, html.phone input { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html.phone #ui {
+  inset: auto 0 auto 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: .5rem;
+  padding: calc(var(--sat) + .45rem) calc(var(--sar) + var(--px)) 0 calc(var(--sal) + var(--px));
+}
+html.phone #top { min-height: 2.7rem; padding: .25rem .5rem .25rem .6rem; }
+html.phone .brand .logo { width: 1.9rem; height: 1.9rem; }
+html.phone .brand h1 { font-size: 1.3rem; }
+html.phone .vitals { gap: .35rem; }
+html.phone #paramCount { display: inline-block; font-size: .75rem; }
+html.phone #trainInfo, html.phone .tagline { display: none; }
+
+html.phone #stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+html.phone #stage > * { grid-area: 1 / 1; }
+html.phone #pLeft, html.phone #pRight, html.phone #center { display: none; }
+html.phone[data-tab="chat"] #pRight, html.phone[data-tab="talk"] #pLeft { display: flex; }
+html.phone[data-tab="brain"] #center { display: flex; }
+html.phone .collapse, html.phone #btnHide, html.phone #tools .sep { display: none; }
+html.phone .panel.collapsed .panel-b { display: flex; }
+
+/* telefonda hareketli beyin üstünde bulanıklık pahalı: paneller daha koyu ve bulanıksız, beyin arkada soluk */
+html.phone #top, html.phone .panel, html.phone .card, html.phone #tools { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.phone .panel { background: linear-gradient(180deg, rgba(18, 22, 14, .86), rgba(7, 9, 7, .8)); border-radius: 1.2rem; box-shadow: none; }
+html.phone #top, html.phone .card, html.phone #tools { background: rgba(12, 15, 10, .84); }
+html.phone #brain { opacity: .3; transition: opacity .45s ease; }
+html.phone[data-tab="brain"] #brain { opacity: 1; }
+html.phone .panel-h { padding: .6rem .8rem .3rem 1rem; }
+html.phone .panel-b { padding: .3rem .8rem .8rem; }
+
+/* sohbet */
+html.phone .chat-log { gap: .6rem; padding-top: .3rem; overscroll-behavior: contain; }
+html.phone .msg { max-width: 86%; }
+html.phone .msg .bubble { font-size: 1.02rem; padding: .55rem .85rem; }
+html.phone .suggest { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -.8rem; padding: 0 .8rem; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+html.phone .suggest::-webkit-scrollbar { display: none; }
+html.phone .pill { flex: none; font-size: .92rem; padding: .45rem .85rem; }
+html.phone .chat-form input { font-size: 16px; padding: .7rem 1rem; } /* 16px altı iOS'ta odaklanınca sayfayı yakınlaştırır */
+html.phone .send { width: 2.9rem; height: 2.9rem; }
+
+/* beyin */
+html.phone #center { gap: .5rem; }
+html.phone #tools { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+html.phone #tools::-webkit-scrollbar { display: none; }
+html.phone .tog { padding: .5rem .8rem; font-size: .9rem; }
+html.phone .btn.icon { width: 2.5rem; height: 2.5rem; }
+html.phone #chartCard { padding: .65rem .85rem .6rem; }
+html.phone .stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: .4rem; }
+html.phone .stat b { font-size: .82rem; white-space: nowrap; }
+html.phone .knob { min-width: 0; }
+html.phone .knob span { min-width: 3.6rem; }
+html.phone input[type="range"] { height: 2rem; }
+html.phone input[type="range"]::-webkit-slider-thumb { width: 1.4rem; height: 1.4rem; margin-top: -.62rem; }
+html.phone input[type="range"]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; }
+
+/* ne diyor */
+html.phone .talk { min-height: 0; }
+html.phone .says { font-size: 1.05rem; }
+
+/* sekme çubuğu */
+html.phone #tabs {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 calc(-1 * (var(--sar) + var(--px))) 0 calc(-1 * (var(--sal) + var(--px)));
+  padding: 0 var(--sar) var(--sab) var(--sal);
+  pointer-events: auto;
+  background: rgba(7, 9, 7, .92);
+  border-top: 1px solid var(--line);
+}
+.tab {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .18rem;
+  min-height: 3.5rem; padding: .4rem 0 .45rem; border: 0; background: none;
+  color: var(--ink3); font-size: .76rem; font-weight: 550; letter-spacing: .01em;
+  transition: color .2s;
+}
+.tab svg { width: 1.45rem; height: 1.45rem; transition: transform .2s; }
+.tab[aria-selected="true"] { color: var(--bamboo); }
+.tab[aria-selected="true"] svg { transform: translateY(-1px) scale(1.06); filter: drop-shadow(0 0 .5rem rgba(155, 227, 106, .45)); }
+.tab[aria-selected="true"]::before {
+  content: ""; position: absolute; top: -1px; left: 30%; right: 30%; height: 2px; border-radius: 2px;
+  background: var(--bamboo); box-shadow: 0 0 .6rem rgba(155, 227, 106, .7);
+}
+.tab .dot { position: absolute; top: .45rem; left: calc(50% + .7rem); width: .5rem; height: .5rem; border-radius: 50%; background: var(--coral); }
+/* klavye açıkken sekme çubuğu ve başlık yer kaplamasın */
+html.phone.kb #tabs, html.phone.kb #top { display: none; }
+html.phone.kb #ui { grid-template-rows: minmax(0, 1fr); padding-bottom: .45rem; }
+html.phone.kb #stage { grid-row: 1; }
+
+html.phone #toasts { top: calc(var(--sat) + 3.9rem); padding: 0 .8rem; }
+html.phone .toast { font-size: .92rem; border-radius: 1.2rem; }
+html.phone #splash, html.phone #fatal { padding: var(--sat) var(--sar) var(--sab) var(--sal); }
 
 @media (max-height: 640px) {
   .stats { gap: .8rem; }
@@ -487,6 +577,9 @@ input[type="range"]::-moz-range-thumb { width: .95rem; height: .95rem; border-ra
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
   <symbol id="i-orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9.500" ry="4" transform="rotate(-25 12 12)" fill="none" stroke="currentColor" stroke-width="1.800"/><circle cx="12" cy="12" r="2.600" fill="currentColor"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12h15M13 5.500L19.500 12 13 18.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.500 5.500h15a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H10l-4.500 3.500V17.500h-1A1.500 1.500 0 0 1 3 16V7a1.500 1.500 0 0 1 1.500-1.500z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><circle cx="8.500" cy="11.500" r="1.100" fill="currentColor"/><circle cx="12" cy="11.500" r="1.100" fill="currentColor"/><circle cx="15.500" cy="11.500" r="1.100" fill="currentColor"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2" fill="currentColor"/><circle cx="18" cy="7" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2.300" fill="currentColor"/><circle cx="6" cy="17" r="2" fill="currentColor"/><circle cx="18" cy="17" r="2" fill="currentColor"/><path d="M7.600 8.200l2.700 2.400M16.400 8.200l-2.700 2.400M7.600 15.800l2.700-2.400M16.400 15.800l-2.700-2.400M8 7h8M8 17h8" stroke="currentColor" stroke-width="1.400" stroke-linecap="round"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2.500l2-5 3 10 3-13 3 11 2-3H21" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -574,6 +667,7 @@ input[type="range"]::-moz-range-thumb { width: .95rem; height: .95rem; border-ra
           <button type="button" class="pill">Merhaba!</button>
           <button type="button" class="pill">Sen kimsin?</button>
           <button type="button" class="pill">Ne seversin?</button>
+          <button type="button" class="pill">Bana bir bilmece sor.</button>
         </div>
         <form id="chatForm" class="chat-form" autocomplete="off">
           <input id="chatInput" type="text" maxlength="160" placeholder="Panda'ya bir şey yaz" aria-label="Panda'ya mesaj" enterkeyhint="send" spellcheck="false">
@@ -583,6 +677,12 @@ input[type="range"]::-moz-range-thumb { width: .95rem; height: .95rem; border-ra
     </section>
 
   </main>
+
+  <nav id="tabs" role="tablist" aria-label="Telefon görünümü">
+    <button type="button" class="tab" role="tab" id="tabChat" data-tab="chat" aria-controls="pRight" aria-selected="true"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Sohbet</span></button>
+    <button type="button" class="tab" role="tab" id="tabBrain" data-tab="brain" aria-controls="center" aria-selected="false"><svg aria-hidden="true"><use href="#i-brain"/></svg><span>Beyin</span></button>
+    <button type="button" class="tab" role="tab" id="tabTalk" data-tab="talk" aria-controls="pLeft" aria-selected="false"><svg aria-hidden="true"><use href="#i-wave"/></svg><span>Ne diyor?</span></button>
+  </nav>
 
   <button type="button" id="btnShow" class="show-ui" aria-label="Panelleri göster (H)" hidden>
     <svg aria-hidden="true"><use href="#i-eye"/></svg><span>Panelleri göster</span><kbd>H</kbd>
@@ -6499,7 +6599,10 @@ void main(){
 //   1. konuşma  : tek "talker" CPUModel'i, iş kuyruğu (sohbet > canlı örnek), kare başına <= ~3 ms'lik dilim
 //   2. düşünme  : ayrı "thinker" CPUModel'i korpustan karakter karakter okur, trace -> brain.pushTrace (10-15 tok/sn)
 //
-// URL parametreleri: ?nobrain=1  ?debug=1
+// URL parametreleri: ?nobrain=1  ?debug=1  ?mobil=1|0 (telefon modunu zorla aç/kapat)
+//
+// Telefon modu: dar ekranda (ya da dokunmatik yatay telefonda) <html class="phone" data-tab="chat|brain|talk">.
+// Tek ekran + alt sekme çubuğu; klavye açılınca arayüz görünür pencereye (visualViewport) sığdırılır.
 (function (root) {
   'use strict';
   const Panda = (root.Panda = root.Panda || {});
@@ -6536,6 +6639,9 @@ void main(){
     toastMs: 4700,
     hintDelayMs: 4000,
     minSplashMs: 700,
+    // -- telefon
+    phoneQuery: '(max-width: 700px), (pointer: coarse) and (max-height: 500px)',
+    phoneMaxDpr: 1.5,        // telefonda beyin çözünürlüğü (pil ve ısı için)
   };
 
   if (typeof document === 'undefined') { Panda.App = { TUNE }; if (typeof module !== 'undefined' && module.exports) module.exports = Panda; return; }
@@ -6586,6 +6692,7 @@ void main(){
   // Durum
   // ------------------------------------------------------------------------------------------------
   const S = {
+    phone: false, tab: 'chat', unread: false,
     booted: false, appT: 0, score: 0, shownScore: 0, scoreWords: 0, scoreKnown: 0,
     temp: TUNE.temperature, weights: null, fps: 0, frameMs: 0, errors: 0, chatCount: 0, userPanel: {},
   };
@@ -6787,6 +6894,7 @@ void main(){
         bubble.textContent = text; bubble.classList.remove('stream');
         dom.chatLog.scrollTop = dom.chatLog.scrollHeight;
         chat.history.push({ who: 'Sen', text: item.text }, { who: 'Panda', text });
+        if (S.phone && S.tab !== 'chat') setUnread(true);
         chat.busy = false; item.resolve(text); runChat();
       },
     }, true);
@@ -6807,6 +6915,54 @@ void main(){
       dom.ring.setAttribute('aria-label', 'Türkçe skoru yüzde ' + p);
     }
   }
+  // ------------------------------------------------------------------------------------------------
+  // Telefon modu
+  // ------------------------------------------------------------------------------------------------
+  const html = document.documentElement;
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* gizli sekme */ } } };
+  function wantPhone() {
+    const f = params.get('mobil');
+    if (f === '1') return true;
+    if (f === '0') return false;
+    return !!(root.matchMedia && root.matchMedia(TUNE.phoneQuery).matches);
+  }
+  function brainDpr() { const d = root.devicePixelRatio || 1; return Math.min(d, S.phone ? TUNE.phoneMaxDpr : 2); }
+  function applyPhone() {
+    const on = wantPhone();
+    if (on === S.phone && html.classList.contains('phone') === on) return false;
+    S.phone = on; html.classList.toggle('phone', on);
+    if (on) { setCollapsed('pLeft', false); setCollapsed('pRight', false); setOnlyBrain(false); setTab(S.tab, true); }
+    else { html.removeAttribute('data-tab'); html.classList.remove('kb'); }
+    return true;
+  }
+  function setTab(t, quiet) {
+    if (!/^(chat|brain|talk)$/.test(t)) t = 'chat';
+    S.tab = t; html.dataset.tab = t; store.set('panda.tab', t);
+    for (const b of dom.tabs) b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false');
+    if (t === 'chat') setUnread(false);
+    if (t !== 'chat' && document.activeElement === dom.chatInput) dom.chatInput.blur();
+    insetKey = ''; updateInsets();
+    if (!quiet && t === 'chat') dom.chatLog.scrollTop = dom.chatLog.scrollHeight;
+  }
+  function setUnread(on) {
+    S.unread = on;
+    let d = dom.tabChat.querySelector('.dot');
+    if (on && !d) { d = document.createElement('i'); d.className = 'dot'; d.setAttribute('aria-hidden', 'true'); dom.tabChat.appendChild(d); }
+    if (!on && d) d.remove();
+    dom.tabChat.setAttribute('aria-label', on ? 'Sohbet (yeni cevap)' : 'Sohbet');
+  }
+  // Klavye: iOS düzen penceresini küçültmez; arayüzü görünür pencereye oturt, klavye açıkken sekmeleri gizle
+  function syncViewport() {
+    const vv = root.visualViewport;
+    if (!S.phone || !vv) { html.style.removeProperty('--vvh'); html.style.removeProperty('--vvt'); html.classList.remove('kb'); return; }
+    html.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    html.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px');
+    const typing = document.activeElement === dom.chatInput;
+    html.classList.toggle('kb', typing && (vv.height < root.innerHeight * 0.82 || root.innerHeight < (screen.height || 0) * 0.62));
+    if (root.scrollY) root.scrollTo(0, 0);
+    if (typing) dom.chatLog.scrollTop = dom.chatLog.scrollHeight;
+  }
+
   // Panellerin kapladığı yerleri beyne bildir: beyin, arayüzün örtmediği pencerenin ortasına yerleşsin
   let insetKey = '';
   function updateInsets() {
@@ -6814,7 +6970,11 @@ void main(){
     const only = dom.ui.classList.contains('only-brain'), W = root.innerWidth, H = root.innerHeight, g = TUNE.insetPad;
     const r = (id) => $(id).getBoundingClientRect();
     let ins = { l: 0, r: 0, t: 0, b: 0 };
-    if (!only) {
+    if (S.phone) { // tek ekran: beyin sekmesinde araçlarla dock arasına, diğerlerinde başlıkla sekmeler arasına
+      const top = S.tab === 'brain' ? r('tools').bottom : r('top').bottom, tabs = r('tabs');
+      const bot = S.tab === 'brain' ? r('dock').top : (tabs.height ? tabs.top : H);
+      ins = { l: 0, r: 0, t: Math.round(top + g * 0.5), b: Math.round(Math.max(0, H - bot) + g * 0.5) };
+    } else if (!only) {
       const pl = r('pLeft'), pr = r('pRight'), tools = r('tools'), dock = r('dock');
       if (pr.top >= pl.bottom - 1) { // dar ekran: paneller alt alta dizilir
         const dockTop = dock.height > 0 ? dock.top : H;
@@ -6897,16 +7057,27 @@ void main(){
       if (typing) return;
       if (e.key === 'h' || e.key === 'H') { setOnlyBrain(!dom.ui.classList.contains('only-brain')); e.preventDefault(); }
     });
+    for (const b of dom.tabs) b.addEventListener('click', () => setTab(b.dataset.tab));
+    dom.tabsNav.addEventListener('keydown', (e) => { // sekme listesi: sol/sağ ok ile gezin
+      const i = dom.tabs.indexOf(document.activeElement); if (i < 0) return;
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+      const n = dom.tabs[(i + d + dom.tabs.length) % dom.tabs.length]; n.focus(); setTab(n.dataset.tab); e.preventDefault();
+    });
+    dom.chatInput.addEventListener('focus', () => setTimeout(syncViewport, 60));
+    dom.chatInput.addEventListener('blur', () => setTimeout(syncViewport, 60));
+    if (root.visualViewport) { root.visualViewport.addEventListener('resize', syncViewport); root.visualViewport.addEventListener('scroll', syncViewport); }
     root.addEventListener('resize', onResize);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) lastNow = 0; }); // dönünce dt sıçraması olmasın
   }
   // Dar pencerede paneller kendiliğinden daralır, pencere büyüyünce açılır; kullanıcı elle dokunduysa ona karışılmaz
   function autoPanels() {
+    if (S.phone) return; // telefonda paneller sekmelerle yönetilir
     const W = root.innerWidth, want = { pRight: W < 900, pLeft: W < 760 };
     for (const id in want) if (!S.userPanel[id] && $(id).classList.contains('collapsed') !== want[id]) setCollapsed(id, want[id]);
   }
   function onResize() {
-    if (brain) brain.resize(root.innerWidth, root.innerHeight, Math.min(root.devicePixelRatio || 1, 2));
+    applyPhone(); syncViewport();
+    if (brain) brain.resize(root.innerWidth, root.innerHeight, brainDpr());
     autoPanels(); updateInsets();
   }
 
@@ -6948,6 +7119,7 @@ void main(){
       rTemp: $('rTemp'), oTemp: $('oTemp'),
       chatLog: $('chatLog'), chatNote: $('chatNote'), typing: $('typing'), suggest: $('suggest'),
       chatForm: $('chatForm'), chatInput: $('chatInput'),
+      tabsNav: $('tabs'), tabs: Array.from(document.querySelectorAll('#tabs .tab')), tabChat: $('tabChat'),
     };
     if (DEBUG) {
       dom.debug = document.createElement('div');
@@ -6958,6 +7130,7 @@ void main(){
 
   async function boot() {
     grabDom(); bindUI(); initChat();
+    S.tab = store.get('panda.tab') || 'chat'; applyPhone(); syncViewport();
     dom.rTemp.value = String(TUNE.temperature); dom.oTemp.textContent = nf(S.temp, 2);
     dom.talk.style.setProperty('--g', '0'); dom.talk.dataset.g = '0';
     setToggle(dom.tRot, !reduceMotion);
@@ -6981,7 +7154,7 @@ void main(){
       if (params.get('nobrain') !== '1' && Panda.Brain) {
         try {
           brain = new Panda.Brain(dom.brainCv, cfg);
-          brain.resize(root.innerWidth, root.innerHeight, Math.min(root.devicePixelRatio || 1, 2));
+          brain.resize(root.innerWidth, root.innerHeight, brainDpr());
           brain.setWeights(w); brainOpts(); brainStatus();
         } catch (e) { report(e); brain = null; toast('3B beyin bu tarayıcıda açılamadı; sohbet yine çalışıyor.', 'info'); }
       }
@@ -6997,7 +7170,9 @@ void main(){
       const need = TUNE.minSplashMs - (performance.now() - t0); if (need > 0) await sleep(need);
       dom.splash.classList.add('gone'); document.body.classList.add('ready');
       if (brain) brain.birth();
-      setTimeout(() => toast('Beyni tutup döndür, tekerlekle yakınlaştır. H tuşu panelleri gizler.', 'info'), TUNE.hintDelayMs);
+      setTimeout(() => toast(S.phone
+        ? 'Beyin sekmesinde tek parmakla döndür, iki parmakla yakınlaştır.'
+        : 'Beyni tutup döndür, tekerlekle yakınlaştır. H tuşu panelleri gizler.', 'info'), TUNE.hintDelayMs);
       root.__pandaReady = true;
     } catch (e) {
       report(e); fatal(e && e.code, e);
@@ -7010,13 +7185,14 @@ void main(){
   root.__panda = {
     state: S, TUNE,
     stats() {
-      return { score: S.score, shownScore: S.shownScore, fps: S.fps, frameMs: S.frameMs, chats: S.chatCount, errors: S.errors, brain: !!brain, cfg };
+      return { score: S.score, shownScore: S.shownScore, fps: S.fps, frameMs: S.frameMs, chats: S.chatCount, errors: S.errors, brain: !!brain, phone: S.phone, tab: S.tab, cfg };
     },
     sample(prompt, n, temp) {
       if (!probe) { probe = new Panda.CPUModel(cfg); probe.setWeights(S.weights); }
       return genSync(probe, prompt == null ? '\n' : prompt, n == null ? 120 : n, temp == null ? S.temp : temp, Panda.Util.rng(7), [Panda.Data.encode('\n')[0]]);
     },
     chat: submitChat,
+    tab: (t) => setTab(t),
     get parts() { return { cfg, brain, talker, thinker }; },
   };
   root.__pandaReady = false;

@@ -16,6 +16,19 @@ nöronlar, sinapslar (en güçlü ağırlıklar), harf takımyıldızı ve dikka
 - **Eğitim verisi** tamamen bu projede yazılmış Türkçe metin (`src/corpus/`) ve dilbilgisi kurallarıyla çalışan bir
   Türkçe cümle üreteci (`src/gen.js`).
 
+## Telefonda
+
+Telefon boyu ekranda Panda kendiliğinden **telefon moduna** geçer: tek ekran, altta üç sekme.
+
+- **Sohbet:** tam ekran sohbet; beyin arkada soluk döner. Klavye açılınca sohbet görünür alana sığar.
+- **Beyin:** tam ekran 3B beyin; tek parmakla döndür, iki parmakla yakınlaştır. Sıcaklık ayarı da burada.
+- **Ne diyor?:** Panda'nın kendi kendine konuşması ve Türkçe skoru.
+
+Beyin sekmesindeyken cevap gelirse Sohbet sekmesinde nokta yanar. Telefonda beyin daha düşük çözünürlükte
+çizilir, paneller bulanıklık efekti kullanmaz (pil ve ısı için). `?mobil=1` telefon modunu masaüstünde açar,
+`?mobil=0` telefonda kapatır. GitHub Pages'ten açınca tarayıcının "Ana ekrana ekle" seçeneğiyle uygulama gibi
+kurulabilir (`manifest.webmanifest`, `icon-*.png`).
+
 Küçük bir model: bildiği konularda (kendisi, selamlaşma, bilmece, basit bilgiler) iyi konuşur, hiç görmediği
 sorularda saçmalayabilir.
 

@@ -2,10 +2,18 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#06080a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panda">
+<meta name="description" content="Tarayıcıda çalışan, sıfırdan eğitilmiş küçük Türkçe dil modeli Panda. Sohbet et, 3 boyutlu beynini izle.">
 <meta name="color-scheme" content="dark">
 <title>Panda - eğitilmiş Türkçe dil modeli</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='11' cy='12' r='7' fill='%231b1d21'/%3E%3Ccircle cx='37' cy='12' r='7' fill='%231b1d21'/%3E%3Cellipse cx='24' cy='27' rx='19' ry='17' fill='%23f4f5f7'/%3E%3Cellipse cx='16.5' cy='25.5' rx='4.8' ry='6.4' transform='rotate(-28 16.5 25.5)' fill='%231b1d21'/%3E%3Cellipse cx='31.5' cy='25.5' rx='4.8' ry='6.4' transform='rotate(28 31.5 25.5)' fill='%231b1d21'/%3E%3Ccircle cx='17.3' cy='24.8' r='1.7' fill='%23fff'/%3E%3Ccircle cx='30.7' cy='24.8' r='1.7' fill='%23fff'/%3E%3Cellipse cx='24' cy='33' rx='3' ry='2.1' fill='%231b1d21'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <!--PANDA:STYLE-->
 </head>
 <body>
@@ -37,6 +45,9 @@
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
   <symbol id="i-orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9.500" ry="4" transform="rotate(-25 12 12)" fill="none" stroke="currentColor" stroke-width="1.800"/><circle cx="12" cy="12" r="2.600" fill="currentColor"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12h15M13 5.500L19.500 12 13 18.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.500 5.500h15a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H10l-4.500 3.500V17.500h-1A1.500 1.500 0 0 1 3 16V7a1.500 1.500 0 0 1 1.500-1.500z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><circle cx="8.500" cy="11.500" r="1.100" fill="currentColor"/><circle cx="12" cy="11.500" r="1.100" fill="currentColor"/><circle cx="15.500" cy="11.500" r="1.100" fill="currentColor"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2" fill="currentColor"/><circle cx="18" cy="7" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2.300" fill="currentColor"/><circle cx="6" cy="17" r="2" fill="currentColor"/><circle cx="18" cy="17" r="2" fill="currentColor"/><path d="M7.600 8.200l2.700 2.400M16.400 8.200l-2.700 2.400M7.600 15.800l2.700-2.400M16.400 15.800l-2.700-2.400M8 7h8M8 17h8" stroke="currentColor" stroke-width="1.400" stroke-linecap="round"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2.500l2-5 3 10 3-13 3 11 2-3H21" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -124,6 +135,7 @@
           <button type="button" class="pill">Merhaba!</button>
           <button type="button" class="pill">Sen kimsin?</button>
           <button type="button" class="pill">Ne seversin?</button>
+          <button type="button" class="pill">Bana bir bilmece sor.</button>
         </div>
         <form id="chatForm" class="chat-form" autocomplete="off">
           <input id="chatInput" type="text" maxlength="160" placeholder="Panda'ya bir şey yaz" aria-label="Panda'ya mesaj" enterkeyhint="send" spellcheck="false">
@@ -133,6 +145,12 @@
     </section>
 
   </main>
+
+  <nav id="tabs" role="tablist" aria-label="Telefon görünümü">
+    <button type="button" class="tab" role="tab" id="tabChat" data-tab="chat" aria-controls="pRight" aria-selected="true"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Sohbet</span></button>
+    <button type="button" class="tab" role="tab" id="tabBrain" data-tab="brain" aria-controls="center" aria-selected="false"><svg aria-hidden="true"><use href="#i-brain"/></svg><span>Beyin</span></button>
+    <button type="button" class="tab" role="tab" id="tabTalk" data-tab="talk" aria-controls="pLeft" aria-selected="false"><svg aria-hidden="true"><use href="#i-wave"/></svg><span>Ne diyor?</span></button>
+  </nav>
 
   <button type="button" id="btnShow" class="show-ui" aria-label="Panelleri göster (H)" hidden>
     <svg aria-hidden="true"><use href="#i-eye"/></svg><span>Panelleri göster</span><kbd>H</kbd>

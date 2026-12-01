@@ -412,27 +412,109 @@ input[type="range"]::-moz-range-thumb { width: .95rem; height: .95rem; border-ra
   .score { flex-direction: column; align-items: flex-start; gap: .6rem; }
 }
 
-/* Telefon boyu: tek sütun. Üstte "Panda ne diyor?" çubuğu, ortada araçlar + beyin + dock, altta "Sohbet" çubuğu.
-   Paneller varsayılan kapalıdır (app.js); açılan panel dock'un yerini alır. */
-@media (max-width: 700px) {
-  #stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
-  #top { min-height: 2.6rem; padding: .25rem .4rem .25rem .6rem; gap: .5rem; }
-  .brand .logo { width: 1.8rem; height: 1.8rem; }
-  .panel.collapsed { align-self: stretch; }
-  .panel:not(.collapsed) { max-height: 52vh; }
-  #stage:has(.panel:not(.collapsed)) #dock { display: none; }
-  #pLeft .collapse svg { transform: rotate(180deg); }
-  #pLeft.collapsed .collapse svg { transform: none; }
-  #pRight .collapse svg { transform: none; }
-  #pRight.collapsed .collapse svg { transform: rotate(180deg); }
-  .panel-h { padding: .45rem .6rem .3rem .9rem; }
-  .tog { padding: .38rem .6rem; }
-  .stats { gap: .8rem; }
-  .knobs { gap: .6rem; }
-  .knob { min-width: 8rem; }
-  .knob span { min-width: 3.6rem; }
-  #toasts { top: 12rem; }
+/* ---------- Telefon modu ----------
+   app.js, telefon boyunda (ya da ?mobil=1 ile) <html>'e "phone" sınıfı ve data-tab="chat|brain|talk" koyar.
+   Tek ekran, altta sekme çubuğu: Sohbet (tam ekran sohbet, beyin arkada soluk) / Beyin (tam ekran 3B beyin + kontroller) /
+   Ne diyor? (Panda'nın kendi kendine konuşması + Türkçe skoru). Klavye açılınca alan görünür pencereye (visualViewport) daralır. */
+#tabs { display: none; }
+html.phone {
+  font-size: 15px;
+  --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
+  --px: .55rem;
 }
+html.phone body { height: 100dvh; overscroll-behavior: none; }
+html.phone button, html.phone a, html.phone input { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html.phone #ui {
+  inset: auto 0 auto 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: .5rem;
+  padding: calc(var(--sat) + .45rem) calc(var(--sar) + var(--px)) 0 calc(var(--sal) + var(--px));
+}
+html.phone #top { min-height: 2.7rem; padding: .25rem .5rem .25rem .6rem; }
+html.phone .brand .logo { width: 1.9rem; height: 1.9rem; }
+html.phone .brand h1 { font-size: 1.3rem; }
+html.phone .vitals { gap: .35rem; }
+html.phone #paramCount { display: inline-block; font-size: .75rem; }
+html.phone #trainInfo, html.phone .tagline { display: none; }
+
+html.phone #stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+html.phone #stage > * { grid-area: 1 / 1; }
+html.phone #pLeft, html.phone #pRight, html.phone #center { display: none; }
+html.phone[data-tab="chat"] #pRight, html.phone[data-tab="talk"] #pLeft { display: flex; }
+html.phone[data-tab="brain"] #center { display: flex; }
+html.phone .collapse, html.phone #btnHide, html.phone #tools .sep { display: none; }
+html.phone .panel.collapsed .panel-b { display: flex; }
+
+/* telefonda hareketli beyin üstünde bulanıklık pahalı: paneller daha koyu ve bulanıksız, beyin arkada soluk */
+html.phone #top, html.phone .panel, html.phone .card, html.phone #tools { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.phone .panel { background: linear-gradient(180deg, rgba(18, 22, 14, .86), rgba(7, 9, 7, .8)); border-radius: 1.2rem; box-shadow: none; }
+html.phone #top, html.phone .card, html.phone #tools { background: rgba(12, 15, 10, .84); }
+html.phone #brain { opacity: .3; transition: opacity .45s ease; }
+html.phone[data-tab="brain"] #brain { opacity: 1; }
+html.phone .panel-h { padding: .6rem .8rem .3rem 1rem; }
+html.phone .panel-b { padding: .3rem .8rem .8rem; }
+
+/* sohbet */
+html.phone .chat-log { gap: .6rem; padding-top: .3rem; overscroll-behavior: contain; }
+html.phone .msg { max-width: 86%; }
+html.phone .msg .bubble { font-size: 1.02rem; padding: .55rem .85rem; }
+html.phone .suggest { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -.8rem; padding: 0 .8rem; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+html.phone .suggest::-webkit-scrollbar { display: none; }
+html.phone .pill { flex: none; font-size: .92rem; padding: .45rem .85rem; }
+html.phone .chat-form input { font-size: 16px; padding: .7rem 1rem; } /* 16px altı iOS'ta odaklanınca sayfayı yakınlaştırır */
+html.phone .send { width: 2.9rem; height: 2.9rem; }
+
+/* beyin */
+html.phone #center { gap: .5rem; }
+html.phone #tools { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+html.phone #tools::-webkit-scrollbar { display: none; }
+html.phone .tog { padding: .5rem .8rem; font-size: .9rem; }
+html.phone .btn.icon { width: 2.5rem; height: 2.5rem; }
+html.phone #chartCard { padding: .65rem .85rem .6rem; }
+html.phone .stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: .4rem; }
+html.phone .stat b { font-size: .82rem; white-space: nowrap; }
+html.phone .knob { min-width: 0; }
+html.phone .knob span { min-width: 3.6rem; }
+html.phone input[type="range"] { height: 2rem; }
+html.phone input[type="range"]::-webkit-slider-thumb { width: 1.4rem; height: 1.4rem; margin-top: -.62rem; }
+html.phone input[type="range"]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; }
+
+/* ne diyor */
+html.phone .talk { min-height: 0; }
+html.phone .says { font-size: 1.05rem; }
+
+/* sekme çubuğu */
+html.phone #tabs {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 calc(-1 * (var(--sar) + var(--px))) 0 calc(-1 * (var(--sal) + var(--px)));
+  padding: 0 var(--sar) var(--sab) var(--sal);
+  pointer-events: auto;
+  background: rgba(7, 9, 7, .92);
+  border-top: 1px solid var(--line);
+}
+.tab {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .18rem;
+  min-height: 3.5rem; padding: .4rem 0 .45rem; border: 0; background: none;
+  color: var(--ink3); font-size: .76rem; font-weight: 550; letter-spacing: .01em;
+  transition: color .2s;
+}
+.tab svg { width: 1.45rem; height: 1.45rem; transition: transform .2s; }
+.tab[aria-selected="true"] { color: var(--bamboo); }
+.tab[aria-selected="true"] svg { transform: translateY(-1px) scale(1.06); filter: drop-shadow(0 0 .5rem rgba(155, 227, 106, .45)); }
+.tab[aria-selected="true"]::before {
+  content: ""; position: absolute; top: -1px; left: 30%; right: 30%; height: 2px; border-radius: 2px;
+  background: var(--bamboo); box-shadow: 0 0 .6rem rgba(155, 227, 106, .7);
+}
+.tab .dot { position: absolute; top: .45rem; left: calc(50% + .7rem); width: .5rem; height: .5rem; border-radius: 50%; background: var(--coral); }
+/* klavye açıkken sekme çubuğu ve başlık yer kaplamasın */
+html.phone.kb #tabs, html.phone.kb #top { display: none; }
+html.phone.kb #ui { grid-template-rows: minmax(0, 1fr); padding-bottom: .45rem; }
+html.phone.kb #stage { grid-row: 1; }
+
+html.phone #toasts { top: calc(var(--sat) + 3.9rem); padding: 0 .8rem; }
+html.phone .toast { font-size: .92rem; border-radius: 1.2rem; }
+html.phone #splash, html.phone #fatal { padding: var(--sat) var(--sar) var(--sab) var(--sal); }
 
 @media (max-height: 640px) {
   .stats { gap: .8rem; }
